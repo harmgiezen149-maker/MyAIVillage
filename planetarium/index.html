@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Planetarium van vannacht</title>
-<meta name="claude:search" content="Een interactief planetarium in het Nederlands: een schermvullende sterrenhemel met 5000 echte sterren, de maan, planeten, sterrenbeelden en de Melkweg, voor elke plek en nacht. Je volgt een rondleiding langs de hemel van vannacht met telescoopbeelden en een voorleesstem, sleept en zoomt, schuift door de nacht en tikt op objecten voor feiten. Diep petrolblauw met koraal. Ook wel sterrenkaart, planetarium of star map, zoals Stellarium.">
+<meta name="claude:search" content="Een interactief planetarium in het Nederlands: een schermvullende sterrenhemel met 5000 echte sterren, de maan, planeten, sterrenbeelden en de Melkweg, voor elke plek en nacht. Je volgt een rondleiding langs de hemel van vannacht met telescoopbeelden en een voorleesstem, sleept en zoomt, richt je telefoon op een planeet, schuift door de nacht en tikt op objecten voor feiten. Diep petrolblauw met koraal. Ook wel sterrenkaart, planetarium of star map, zoals Stellarium.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Josefin+Sans:wght@400;600&display=swap">
@@ -60,6 +60,9 @@ button:hover{background:var(--fill)}button svg{display:block;width:22px;height:2
 fieldset{border:0;margin:0;padding:0;display:grid;gap:6px}legend{padding:0;margin-bottom:6px;font-size:15px}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);background:#0c2a33;border-radius:22px}.seg button{padding:0 6px;font-size:15px}.seg .on{background:var(--acc);color:#2a0a04;font-weight:600}
 #found{display:grid;margin:0 -8px}#found button{text-align:left;border-radius:12px;padding:6px 10px;display:flex;justify-content:space-between;gap:10px;align-items:center}#found small{font-size:13px;color:var(--soft)}
+.line{border:1.5px solid var(--acc);color:#ffc3b5;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px}
+#chips{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:2px 16px;scrollbar-width:none}#chips button{flex:none;background:var(--fill);line-height:1.15;padding:6px 14px;text-align:left}#chips small{display:block;font-size:13px;color:var(--soft)}#chips .on{background:var(--acc);color:#2a0a04;font-weight:600}#chips .on small{color:#4d1a10}
+#note a{color:#ffc3b5;overflow-wrap:anywhere}
 #red{position:fixed;inset:0;background:#f00;mix-blend-mode:multiply;pointer-events:none;z-index:9}
 @media(max-width:760px){
  #card{left:8px;right:8px;width:auto;top:auto;bottom:calc(var(--b) + 78px);max-height:46%}
@@ -70,6 +73,7 @@ fieldset{border:0;margin:0;padding:0;display:grid;gap:6px}legend{padding:0;margi
  #ticks span:nth-child(even){display:none}
 }
 @media(max-height:560px) and (min-width:761px){#card{width:340px}#body{padding:14px 16px}}
+body.point #time{display:none}body.point #card{top:auto;bottom:var(--b);max-height:52%}body.point #card h1{font-size:26px}body.point #body{gap:8px}body.point #how{font-size:18px;min-height:54px;font-weight:600}
 </style>
 </head>
 <body>
@@ -81,6 +85,8 @@ fieldset{border:0;margin:0;padding:0;display:grid;gap:6px}legend{padding:0;margi
     <div class="head"><div><h1 id="title">De hemel van vannacht</h1><p id="sub" class="soft">De sterren worden klaargezet…</p></div><figure id="eye" hidden><canvas></canvas><figcaption id="eyenote"></figcaption></figure></div>
     <p id="text" aria-live="polite"></p>
     <p id="how" class="how"></p>
+    <div id="chips" hidden></div>
+    <button id="aim" class="line" hidden><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M12 9v6M9 12h6"/></svg>Richt je telefoon op de hemel</button>
     <dl id="facts" hidden></dl>
     <ol id="stops"></ol>
   </div>
@@ -93,11 +99,14 @@ fieldset{border:0;margin:0;padding:0;display:grid;gap:6px}legend{padding:0;margi
     <button id="voice" class="icon" aria-label="Voorlezen" aria-pressed="false" title="Voorlezen"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></svg></button>
     <button id="list" class="icon" aria-label="Alle stops" title="Alle stops"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
     <button id="next" class="main">Verder</button>
+    <button id="align" class="line">Gelijkzetten</button>
+    <button id="unpoint" class="main">Stoppen</button>
     <button id="back2" class="main">Terug naar de rondleiding</button>
   </div>
 </section>
 
 <div id="top">
+  <button id="aim2" class="icon" aria-label="Richt je telefoon op de hemel" title="Richt je telefoon op de hemel" hidden><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M12 9v6M9 12h6"/></svg></button>
   <button id="place" aria-expanded="false" aria-controls="p-place">…</button>
   <button id="find" class="icon" aria-label="Zoeken aan de hemel" aria-expanded="false" aria-controls="p-find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg></button>
   <button id="set" class="icon" aria-label="Weergave instellen" aria-expanded="false" aria-controls="p-set"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
@@ -131,11 +140,13 @@ fieldset{border:0;margin:0;padding:0;display:grid;gap:6px}legend{padding:0;margi
   <div id="clock"><b></b><span></span></div>
   <div id="track"><div id="bar"></div><div id="dots"></div><div id="ticks"></div><input id="scrub" type="range" min="0" max="1000" step="1" aria-label="Tijdstip van de nacht"></div>
 </div>
+<div id="note" class="pop" role="dialog" aria-label="Richten met je telefoon" hidden><h2 style="font-size:23px">Richten met je telefoon</h2><p></p><button id="copy" class="line" hidden>Kopieer de link</button><button id="noteok" class="main">Begrepen</button></div>
 <div id="red" hidden></div>
 
 <script src="astronomy.browser.min.js"></script>
 <script src="sky-data.js"></script>
 <script src="tour.js"></script>
+<script src="point.js"></script>
 <script src="sky.js"></script>
 <script src="app.js"></script>
 </body>

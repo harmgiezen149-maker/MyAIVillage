@@ -114,7 +114,7 @@ class Sky {
     this.back.addEventListener('webglcontextrestored', () => { this.lost = false; this.initGL(); this.dirty = true; });
   }
   resize() {
-    const W = this.W = this.front.clientWidth, H = this.H = this.front.clientHeight, d = this.dpr = Math.min(devicePixelRatio || 1, 2), b = this.bd = Math.min(d, 1.25);
+    const W = this.W = this.front.clientWidth, H = this.H = this.front.clientHeight, d = this.dpr = Math.min(devicePixelRatio || 1, 2), b = this.bd = this.pointing ? .7 : Math.min(d, 1.25);
     this.front.width = W * d; this.front.height = H * d; this.back.width = W * b; this.back.height = H * b; this.dirty = true;
   }
   setPlace(obs) { this.obs = obs; this.time = null; }
@@ -128,6 +128,8 @@ class Sky {
     const G = A.Rotation_EQJ_GAL().rot, ax = [0, 1, 2].map(k => rot(m, [G[0][k], G[1][k], G[2][k]])); this.gal = ax;
     this.dirty = true;
   }
+  // While pointing the phone you look straight through the daylight.
+  get air() { return this.pointing ? Math.min(this.sunAlt, -16) : this.sunAlt; }
   body(n) { return this.bodies.find(b => b.name === n); }
 
   // ---- projection (stereographic, like a real dome) ----
@@ -135,6 +137,7 @@ class Sky {
     const { az, alt, fov } = this.view, a = az * RAD, h = alt * RAD;
     this.F = [Math.cos(h) * Math.cos(a), -Math.cos(h) * Math.sin(a), Math.sin(h)]; this.R = [-Math.sin(a), -Math.cos(a), 0];
     const r = this.R, f = this.F; this.U = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+    if (this.att) { ({ F: this.F, R: this.R, U: this.U } = this.att); } // the phone decides, tilt included
     this.S = (this.W + this.H) / 4 / (2 * Math.tan(fov / 4 * RAD)); this.X = this.cx * this.W; this.Y = this.cy * this.H;
   }
   proj(p) { const k = 1 + dot(p, this.F); if (k < .12) return null; const s = 2 * this.S / k; return [this.X + dot(p, this.R) * s, this.Y - dot(p, this.U) * s]; }
@@ -156,10 +159,10 @@ class Sky {
     if (!gl) return;
     gl.viewport(0, 0, this.back.width, this.back.height); gl.uniform2f(u.uC, this.X * b, this.Y * b); gl.uniform1f(u.uS, this.S * b); gl.uniform1f(u.uH, this.back.height);
     gl.uniform3fv(u.F, this.F); gl.uniform3fv(u.R, this.R); gl.uniform3fv(u.U, this.U); gl.uniform3fv(u.uSun, this.sun.h); gl.uniform3fv(u.uMoon, this.moon.h); this.gal.forEach((g, i) => gl.uniform3fv(u['g' + i], g));
-    gl.uniform1f(u.uSunAlt, this.sunAlt); gl.uniform1f(u.uMoonLit, moonLit); gl.uniform1f(u.uPol, pol); gl.uniform1f(u.uLand, this.opt.land ? 1 : 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.uniform1f(u.uSunAlt, this.air); gl.uniform1f(u.uMoonLit, moonLit); gl.uniform1f(u.uPol, pol); gl.uniform1f(u.uLand, this.opt.land ? 1 : 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   flatBack(c) { // no WebGL: plain gradient and skyline
-    const g = c.createLinearGradient(0, 0, 0, this.H), day = this.sunAlt > -3; g.addColorStop(0, day ? '#2f7196' : '#041820'); g.addColorStop(1, day ? '#a5cdd2' : '#1b444c'); c.fillStyle = g; c.fillRect(0, 0, this.W, this.H);
+    const g = c.createLinearGradient(0, 0, 0, this.H), day = this.air > -3; g.addColorStop(0, day ? '#2f7196' : '#041820'); g.addColorStop(1, day ? '#a5cdd2' : '#1b444c'); c.fillStyle = g; c.fillRect(0, 0, this.W, this.H);
     c.fillStyle = '#03090c'; const a0 = this.view.az; c.beginPath(); let first = true;
     for (let d = -100; d <= 100; d += .4) { const az = a0 + d, h = (this.opt.land ? skyline(az) : 0) * RAD, p = this.proj([Math.cos(h) * Math.cos(az * RAD), -Math.cos(h) * Math.sin(az * RAD), Math.sin(h)]); if (!p) continue; first ? c.moveTo(p[0], this.H * 3) : 0; first = false; c.lineTo(p[0], p[1]); }
     c.lineTo(this.W * 3, this.H * 3); c.lineTo(-this.W * 2, this.H * 3); c.fill();
@@ -176,7 +179,7 @@ class Sky {
     if (this.dirty) { this.drawBack(); this.dirty = false; } if (!this.gl) this.flatBack(c);
     const zoom = Math.min(2.2, Math.pow(80 / this.view.fov, .4)), H = this.hits = [], boxes = [];
     // How faint you can see: set by town lights, twilight, moonlight.
-    const moonDim = this.moonAlt > 0 ? this.info.Moon.phase_fraction * .55 : 0, tw = Math.max(0, Math.min(1, (this.sunAlt + 13) / 13));
+    const moonDim = this.moonAlt > 0 ? this.info.Moon.phase_fraction * .55 : 0, tw = Math.max(0, Math.min(1, (this.air + 13) / 13));
     const lim = this.lim = o.limit - moonDim - tw * 8 + Math.max(0, Math.log2(70 / this.view.fov)) * .6, fade = Math.max(0, Math.min(1, lim / 2.5));
     const label = (t, x, y, font, color, a, align = 'left', force) => {
       c.font = font; const w = c.measureText(t).width, l = align === 'center' ? x - w / 2 : x, b = [l - 3, y - 9, l + w + 3, y + 9];
@@ -216,7 +219,7 @@ class Sky {
       const r = (8.5 + Math.max(0, 1.5 - b.mag) * 3) * zoom; c.globalAlpha = Math.min(1, .4 + (lim - b.mag) * .2); c.drawImage(this.glow(PCOL[b.name], 1), p[0] - r, p[1] - r, r * 2, r * 2); b.p = p; H.push({ o: b, p, r: 24 }); }
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
     if (this.sunAlt > -1.5) { const p = this.proj(this.sun.h); if (this.on(p, 100)) { const r = Math.max(15, this.S * RAD * .27); if (!this.hidden(this.sun.h)) { c.globalAlpha = .7; c.drawImage(this.glow('#ffe2a0', 0), p[0] - r * 4, p[1] - r * 4, r * 8, r * 8); c.globalAlpha = 1; c.fillStyle = '#fffbea'; c.beginPath(); c.arc(p[0], p[1], r, 0, TAU); c.fill(); H.push({ o: this.sun, p, r: 28 }); } } }
-    if (!this.hidden(this.moon.h)) { const p = this.proj(this.moon.h); if (this.on(p, 80)) { const r = this.moonR = Math.max(13, this.S * RAD * .27); drawMoon(c, p[0], p[1], r, this.info.Moon.phase_fraction, this.angle(this.moon.h, this.sun.h), this.angle(this.moon.h, rot(m, [0, 0, 1])), this.sunAlt > -6 ? 0 : 1); H.push({ o: this.moon, p, r: r + 14 }); boxes.push([p[0] - r, p[1] - r, p[0] + r, p[1] + r]); } }
+    if (!this.hidden(this.moon.h)) { const p = this.proj(this.moon.h); if (this.on(p, 80)) { const r = this.moonR = Math.max(13, this.S * RAD * .27); drawMoon(c, p[0], p[1], r, this.info.Moon.phase_fraction, this.angle(this.moon.h, this.sun.h), this.angle(this.moon.h, rot(m, [0, 0, 1])), this.air > -6 ? 0 : 1); H.push({ o: this.moon, p, r: r + 14 }); boxes.push([p[0] - r, p[1] - r, p[0] + r, p[1] + r]); } }
 
     // Things you can tap even without a printed name.
     for (const s of NAMED) { if (s.mag > lim) { s.p = null; continue; } const j = s.i * 3, h = [HV[j], HV[j + 1], HV[j + 2]]; if (h[2] < 0 || this.hidden(h)) { s.p = null; continue; } s.p = this.proj(h); if (this.on(s.p)) H.push({ o: s, p: s.p, r: 18 }); else s.p = null; }
@@ -232,16 +235,21 @@ class Sky {
       const ml = this.view.fov > 110 ? 1 : this.view.fov > 70 ? 1.75 : this.view.fov > 35 ? 2.6 : 5;
       for (const s of NAMED) if (s.p && s.proper && s.mag < ml) label(s.name, s.p[0] + 11 + Math.max(0, 2 - s.mag), s.p[1] + 1, '500 13px ' + body, INK, .82);
     }
-    if (o.land && this.sunAlt < -4) for (const [az, al] of LAMPS) { const p = this.proj([Math.cos(al * RAD) * Math.cos(az * RAD), -Math.cos(al * RAD) * Math.sin(az * RAD), Math.sin(al * RAD)]); if (!this.on(p)) continue; const s = this.S * RAD; c.globalAlpha = .9; c.fillStyle = '#ffd79a'; c.fillRect(p[0], p[1], Math.max(1.5, s * .13), Math.max(2, s * .18)); c.globalAlpha = .3; c.drawImage(this.glow('#ffb36b', 0), p[0] - s * .9, p[1] - s * .9, s * 1.8, s * 1.8); c.globalAlpha = 1; }
+    if (o.land && this.air < -4) for (const [az, al] of LAMPS) { const p = this.proj([Math.cos(al * RAD) * Math.cos(az * RAD), -Math.cos(al * RAD) * Math.sin(az * RAD), Math.sin(al * RAD)]); if (!this.on(p)) continue; const s = this.S * RAD; c.globalAlpha = .9; c.fillStyle = '#ffd79a'; c.fillRect(p[0], p[1], Math.max(1.5, s * .13), Math.max(2, s * .18)); c.globalAlpha = .3; c.drawImage(this.glow('#ffb36b', 0), p[0] - s * .9, p[1] - s * .9, s * 1.8, s * 1.8); c.globalAlpha = 1; }
     ['Noord', 'NO', 'Oost', 'ZO', 'Zuid', 'ZW', 'West', 'NW'].forEach((t, i) => { const az = i * 45 * RAD, al = -2.6 * RAD, p = this.proj([Math.cos(al) * Math.cos(az), -Math.cos(al) * Math.sin(az), Math.sin(al)]); if (this.on(p, -8)) label(t, p[0], p[1], `600 ${i % 2 ? 15 : 21}px ${deco}`, i % 2 ? '#9cc4bf' : INK, 1, 'center', true); });
   }
   angle(a, b) { const k = dot(a, b), d = b.map((x, i) => x - k * a[i]), L = Math.hypot(...d) || 1, q = a.map((x, i) => x + d[i] / L * .01), p = this.proj(a), r = this.proj(q); return p && r ? Math.atan2(r[1] - p[1], r[0] - p[0]) : 0; }
   drawTarget(c, now, label, deco) {
     if (this.radiant) { const h = rot(this.m, this.radiant), p = this.proj(h); if (p) this.meteors(c, p, now); }
-    const t = this.target; if (!t) return; const h = t.kind === 'body' ? this.body(t.name).h : rot(this.m, typeof t.v === 'function' ? t.v(this.time) : t.v), p = this.proj(h); if (!this.on(p, 40) || this.hidden(h)) return;
+    const t = this.target; if (!t) return; const h = t.kind === 'body' ? this.body(t.name).h : rot(this.m, typeof t.v === 'function' ? t.v(this.time) : t.v), p = this.proj(h); if (this.pointing) this.guide(c, h, p); if (!this.on(p, 40) || (this.hidden(h) && !this.pointing)) return;
     const big = t.body === 'Moon' || t.name === 'Moon', r = (big ? this.moonR || 13 : 9) + 11 + (this.still ? 0 : Math.sin(now / 520) * 2); c.strokeStyle = ACC; c.lineWidth = 1.8;
     for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(p[0], p[1], r, i * TAU / 4 + .38, (i + 1) * TAU / 4 - .38); c.stroke(); }
     if (t.shower) label('Radiant', p[0], p[1] + r + 12, '500 14px "Hanken Grotesk",sans-serif', ACC, 1, 'center', true);
+  }
+  guide(c, h, p) { // cross-hair, and an arrow towards the target while it is off to one side
+    const x = this.X, y = this.Y, off = Math.acos(Math.max(-1, Math.min(1, dot(h, this.F)))) / RAD; c.strokeStyle = INK; c.globalAlpha = .7; c.lineWidth = 1.5; c.beginPath();
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.moveTo(x + a * 7, y + b * 7); c.lineTo(x + a * 17, y + b * 17); } c.stroke(); c.globalAlpha = 1; if (off < 7 || (p && Math.hypot(p[0] - x, p[1] - y) < 80)) return;
+    c.save(); c.translate(x, y); c.rotate(Math.atan2(-dot(h, this.U), dot(h, this.R))); c.fillStyle = ACC; c.beginPath(); c.moveTo(74, 0); c.lineTo(48, -15); c.lineTo(54, 0); c.lineTo(48, 15); c.closePath(); c.fill(); c.restore();
   }
   meteors(c, p, now) {
     if (this.still) return; const slot = Math.floor(now / 850); c.lineCap = 'round';

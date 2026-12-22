@@ -10,7 +10,8 @@ const saved = store.get(), sky = window.sky = new Sky($('back'), $('front'));
 Object.assign(sky.opt, saved.opt || {});
 let place = okPlace(saved.place) ? CITIES.find(c => c.lat === saved.place.lat && c.lon === saved.place.lon) || { ...saved.place, name: 'jouw plek' } : CITIES.find(c => c.tz === ZONE) || CITIES[0];
 let N, tour = [], day, time, mode = 'home', stop = -1, picked = null, held = null; // held = what the view keeps following
-let fly = null, running = false, auto = false, voice = false, deadline = 0, span = 1, speakId = 0;
+let fly = null, running = false, auto = false, voice = false, deadline = 0, span = 1, speakId = 0, aim = null, told = 0;
+const PT = window.Point, sensor = new PT.Pointer(), touch = matchMedia('(pointer:coarse)').matches;
 const show = (id, on) => { $(id).hidden = !on; }, press = (id, on) => { $(id).classList.toggle('on', on); $(id).setAttribute('aria-pressed', on); };
 const hv = (o, t) => T.rot(t ? T.matrix(t, N.obs) : sky.m, typeof o.v === 'function' ? o.v(t || time) : o.kind === 'body' ? T.bodyVec(o.name, t || time, N.obs) : o.v);
 
@@ -26,7 +27,7 @@ function setTime(d, user) { time = new Date(Math.max(N.t0, Math.min(N.t1, +d)));
 let last = 0, wasClock = '';
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(100, now - last); if (!fly && !running && dt < 30 && !drags.size) return; last = now; // about 30 frames a second is enough at rest
+  const dt = Math.min(100, now - last); if (!sky.pointing && !fly && !running && dt < 30 && !drags.size) return; last = now; if (sky.pointing) return pointFrame(now, dt); // about 30 frames a second is enough at rest
   if (fly) {
     const u = fly.ms ? Math.min(1, (now - fly.t0) / fly.ms) : 1, e = ease(u);
     if (fly.ta !== fly.tb) setTime(fly.ta + (fly.tb - fly.ta) * e);
@@ -50,6 +51,7 @@ function setNight(d, keep) {
   $('city').value = CITIES.some(c => c.name === place.name) ? place.name : ''; $('tznote').textContent = `Tijden in tijdzone ${place.tz.replace(/_/g, ' ')}.`; bar(); store.set({ place });
 }
 function home(move = true) {
+  if (sky.pointing) { const now = new Date(), d = T.tonight(now, place); if (d !== day) setNight(d); time = now; sky.setTime(time); seen = ''; return follow(aim.kind === 'body' ? sky.body(aim.name) : aim); } // a new place while pointing
   mode = 'home'; stop = -1; picked = null; setAuto(false); hush(); sky.focus = new Set(); sky.target = null; sky.radiant = null; const tz = place.tz, f = d => T.hm(d, tz), m = N.moon;
   const live = day === T.tonight(new Date(), place), lit = Math.round(m.lit * 100);
   $('title').textContent = live ? `Vannacht boven ${place.name}` : `De nacht boven ${place.name}`; $('sub').textContent = T.dayName(T.toUTC(day, 12, tz), tz).replace(/^./, c => c.toUpperCase());
@@ -64,8 +66,9 @@ function home(move = true) {
   }
 }
 function nav() {
-  $('card').classList.toggle('stop', mode !== 'home');
-  for (const [id, on] of Object.entries({ begin: mode === 'home', prev: mode === 'tour', auto: mode !== 'pick', voice: mode !== 'pick', list: mode !== 'home', next: mode === 'tour', back2: mode === 'pick' && stop >= 0 })) show(id, on);
+  $('card').classList.toggle('stop', mode === 'tour' || mode === 'pick');
+  document.body.classList.toggle('point', mode === 'point'); show('chips', mode === 'point'); show('aim', touch && mode === 'home'); show('aim2', touch && mode !== 'home' && mode !== 'point');
+  for (const [id, on] of Object.entries({ align: mode === 'point', unpoint: mode === 'point', begin: mode === 'home', prev: mode === 'tour', auto: mode !== 'pick' && mode !== 'point', voice: mode !== 'pick' && mode !== 'point', list: mode !== 'home' && mode !== 'point', next: mode === 'tour', back2: mode === 'pick' && stop >= 0 })) show(id, on);
   $('begin').disabled = !tour.length; $('count').textContent = mode === 'tour' ? `${stop + 1} van ${tour.length}` : ''; $('prev').disabled = stop < 1; $('prev').style.opacity = stop < 1 ? .35 : 1; $('next').textContent = stop === tour.length - 1 ? 'Klaar' : 'Verder'; if (mode !== 'tour' || !auto) $('prog').style.width = 0;
 }
 function pic(s, at) { const on = !!s.eye; show('eye', on); if (on) $('eyenote').textContent = eyepiece($('eye').firstChild, s, at, N.obs) || ''; }
@@ -89,6 +92,7 @@ function speak(s) {
 
 // ---- one object ----
 function pick(o, move) {
+  if (sky.pointing) return follow(o);
   if (mode !== 'pick') hush(); setAuto(false); mode = 'pick'; picked = o; const con = o.kind === 'con' ? o.c : null; sky.focus = new Set(con ? [con] : []); sky.radiant = null; sky.target = con ? null : o;
   $('title').textContent = o.label || o.name; $('sub').textContent = { star: `Ster in het sterrenbeeld ${o.con}`, con: o.latin === o.name ? 'Sterrenbeeld' : `Sterrenbeeld, in het Latijn ${o.latin}`, dso: o.cat, body: o.name === 'Moon' ? N.moon.name : o.name === 'Sun' ? 'Onze ster' : 'Planeet' }[o.kind];
   $('text').textContent = o.kind === 'body' ? PSIZE[o.name] : o.note || (o.kind === 'con' ? conText(o) : ''); show('stops', false); show('facts', true);
@@ -118,8 +122,8 @@ function layout() { const W = innerWidth, H = innerHeight, r = $('card').getBoun
 
 // ---- hands on the sky ----
 const drags = new Map(), cv = $('front'); let moved = 0, pinch = 0;
-const zoom = (k, x, y) => { fly = null; const v = sky.view, before = x === undefined ? null : T.altaz(sky.unproj(x, y)); v.fov = Math.max(6, Math.min(150, v.fov * k)); if (before && !held) { sky.basis(); const a = T.altaz(sky.unproj(x, y)); if (before.alt < 70) { v.az += ((before.az - a.az + 540) % 360 - 180); v.alt = Math.max(-15, Math.min(89, v.alt + before.alt - a.alt)); } } sky.dirty = true; };
-const pan = (dx, dy) => { fly = null; held = null; const v = sky.view, s = sky.S * T.RAD; v.az = (v.az - dx / s / Math.max(.25, Math.cos(v.alt * T.RAD)) + 360) % 360; v.alt = Math.max(-15, Math.min(89, v.alt + dy / s)); sky.dirty = true; };
+const zoom = (k, x, y) => { if (sky.pointing) { sky.view.fov = Math.max(20, Math.min(110, sky.view.fov * k)); return; } fly = null; const v = sky.view, before = x === undefined ? null : T.altaz(sky.unproj(x, y)); v.fov = Math.max(6, Math.min(150, v.fov * k)); if (before && !held) { sky.basis(); const a = T.altaz(sky.unproj(x, y)); if (before.alt < 70) { v.az += ((before.az - a.az + 540) % 360 - 180); v.alt = Math.max(-15, Math.min(89, v.alt + before.alt - a.alt)); } } sky.dirty = true; };
+const pan = (dx, dy) => { if (sky.pointing) { const h = Math.max(.25, Math.hypot(sky.F[0], sky.F[1])); sensor.turn(-dx / (sky.S * T.RAD) / h); sensor.locked = true; return; } fly = null; held = null; const v = sky.view, s = sky.S * T.RAD; v.az = (v.az - dx / s / Math.max(.25, Math.cos(v.alt * T.RAD)) + 360) % 360; v.alt = Math.max(-15, Math.min(89, v.alt + dy / s)); sky.dirty = true; };
 cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); if (!drags.size) moved = 0; drags.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; close(); };
 cv.onpointermove = e => {
   const p = drags.get(e.pointerId); if (!p) { cv.style.cursor = e.pointerType === 'mouse' && sky.pick(e.clientX, e.clientY) ? 'pointer' : ''; return; }
@@ -144,7 +148,7 @@ function search() {
   $('found').replaceChildren(...list.map(o => { const b = document.createElement('button'), s = document.createElement('small'), up = hv(o)[2] > 0; b.textContent = o.label || o.name; s.textContent = kind[o.kind] + (up ? '' : ', nu niet te zien'); b.append(s); b.onclick = () => { close(); pickFound(o); }; return b; }));
   if (!list.length) $('found').textContent = 'Niets gevonden. Probeer een planeet, een sterrenbeeld of een heldere ster.';
 }
-function pickFound(o) { // if it isn't up yet, move to the moment it stands highest
+function pickFound(o) { if (sky.pointing) return follow(o); // if it isn't up yet, move to the moment it stands highest
   const e = T.events(N, o.kind === 'body' ? d => T.bodyVec(o.name, d, N.obs) : o.v); pick(o); if (e.never || !e.upInDark && o.name !== 'Sun') return; const at = hv(o)[2] > .09 && sky.sunAlt < -6 ? time : new Date(e.best.t); lookAt(o, { at, fov: o.kind === 'con' ? 60 : 45 }); }
 $('q').oninput = search; $('q').onkeydown = e => { if (e.key === 'Enter') $('found').querySelector('button')?.click(); };
 $('city').innerHTML = '<option value="" hidden>Eigen plek</option>' + CITIES.map(c => `<option>${c.name}</option>`).join('');
@@ -162,6 +166,59 @@ $('voice').onclick = () => { voice = !voice; if (voice && !canSpeak()) { voice =
 $('run').onclick = () => { fly = null; if (+time >= N.t1) setTime(N.t0); running = !running; press('run', running); setAuto(false); };
 $('scrub').oninput = e => { running = false; press('run', false); setAuto(false); setTime(N.t0 + e.target.value / 1000 * (N.t1 - N.t0), true); held = null; };
 if ('speechSynthesis' in window) speechSynthesis.getVoices(); addEventListener('pagehide', hush);
+
+// ---- pointing the phone ----
+const LINK = 'https://claude.ai/artifact/9SEJjZrqMiHLKoU4uZG5gp', body = n => sky.body(n), name = o => o.label || o.name, deg = x => Math.round(Math.abs(x));
+let perms = null, motion = '', lock = null, seen = '';
+const readMotion = async () => { try { motion = String(await perms.state('motion')); } catch { motion = ''; } };
+if (window.claude?.use) window.claude.use('permissions').then(async p => { perms = p; if (p) { await readMotion(); if (flag() !== null && motion === 'granted') { const f = flag(); clearFlag(); begin(f, true); } } }).catch(() => {});
+const flag = () => { try { return sessionStorage.getItem('richten'); } catch { return null; } }, clearFlag = () => { try { sessionStorage.removeItem('richten'); } catch { /* fine */ } };
+const asker = () => [window.DeviceOrientationEvent, window.DeviceMotionEvent].find(E => typeof E?.requestPermission === 'function');
+function tell(t, link) { close(); $('note').querySelector('p').textContent = t; show('copy', !!link); show('note', true); $('noteok').focus(); }
+const blocked = () => tell('De Claude-app geeft de bewegingssensoren niet door aan deze pagina. Open de link in de browser van je telefoon (Safari of Chrome) en log daar in bij Claude. Gebruik je al een browser? Kijk dan of de pagina bewegingssensoren mag gebruiken.', true);
+$('noteok').onclick = () => show('note', false);
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText(LINK); $('copy').textContent = 'Gekopieerd'; } catch { $('note').querySelector('p').textContent = LINK; } };
+async function begin(want, again) {
+  const key = typeof want === 'string' ? want : mode === 'tour' ? tour[stop]?.body || '' : picked?.kind === 'body' ? picked.name : '', other = typeof want === 'string' ? null : mode === 'tour' && !tour[stop].body ? { ...tour[stop], name: tour[stop].title } : mode === 'pick' && picked.kind !== 'body' ? picked : null;
+  if (motion === 'unavailable') return blocked();
+  if (perms && motion !== 'granted') { // allowing reloads the page, so remember what we were doing
+    try { sessionStorage.setItem('richten', key); } catch { /* fine */ }
+    try { await perms.request(['motion']); } catch { /* the check below decides */ } await readMotion(); again = true;
+    if (/denied|unavailable/.test(motion)) { clearFlag(); return motion === 'denied' ? tell('Deze pagina mag de bewegingssensoren niet gebruiken. Je kunt dat aanpassen in het menu met toestemmingen van de pagina.') : blocked(); }
+  }
+  const tap = () => tell('Toestemming gegeven. Tik nog één keer op “Richt je telefoon op de hemel”.'); // iOS only asks after a tap
+  const E = asker(); if (E) { try { if (await E.requestPermission() !== 'granted') return tell('Zonder toestemming voor de bewegingssensoren kan de pagina niet zien waar je telefoon heen wijst. Tik opnieuw op de knop om het nog eens te proberen.'); } catch { return again ? tap() : blocked(); } }
+  clearFlag(); sensor.start(); await new Promise(r => { const t0 = performance.now(), w = () => sensor.raw || performance.now() - t0 > 1800 ? r() : setTimeout(w, 60); w(); });
+  if (!sensor.raw) { sensor.stop(); return blocked(); }
+  hush(); setAuto(false); running = false; press('run', false); fly = held = null; const now = new Date(), d = T.tonight(now, place); if (d !== day) setNight(d); time = now; sky.pointing = true; sky.setTime(time); sky.view.fov = 62; sky.radiant = null; sky.resize();
+  mode = 'point'; show('note', false); show('stops', false); show('facts', false); show('eye', false); nav();
+  const up = [...T.PLANETS, 'Moon'].map(body).filter(b => b.h[2] > .05).sort((a, b) => a.mag - b.mag); follow(other || body(key) || up.find(b => b.name !== 'Moon') || up[0] || body('Jupiter'));
+  try { lock = await navigator.wakeLock.request('screen'); } catch { lock = null; }
+}
+function follow(o) {
+  aim = o; stop = -1; picked = null; sky.target = o; sky.focus = new Set(o.kind === 'con' ? [o.c] : o.cons || []); $('title').textContent = o.kind || o.body ? `Volg ${name(o)}` : name(o); $('text').textContent = sensor.north ? 'Klopt de richting niet? Zet de echte maan of een planeet in het kruisje en tik op Gelijkzetten. Of sleep de hemel opzij.' : 'Je telefoon weet niet waar het noorden is. Zet de echte maan of een planeet in het kruisje en tik op Gelijkzetten.';
+  if (sky.sunAlt > -3) $('text').textContent = `Je kijkt dwars door het daglicht heen. ${$('text').textContent} Kijk nooit zelf naar de zon, ook niet met een verrekijker.`;
+  chips(); told = 0; layout();
+}
+function chips() {
+  const list = ['Moon', ...T.PLANETS].map(body).sort((a, b) => (b.h[2] > 0) - (a.h[2] > 0)), k = aim.name + list.map(b => Math.round(T.altaz(b.h).alt)); if (k === seen) return; seen = k; const old = $('chips').scrollLeft;
+  $('chips').replaceChildren(...list.map(b => { const e = document.createElement('button'), s = document.createElement('small'), a = Math.round(T.altaz(b.h).alt); e.textContent = b.label; s.textContent = a > 0 ? `${a}° hoog` : 'onder'; e.append(s); e.classList.toggle('on', b.name === aim.name); e.setAttribute('aria-pressed', b.name === aim.name); e.onclick = () => follow(body(b.name)); return e; })); $('chips').scrollLeft = old;
+}
+const aimH = () => aim.kind === 'body' ? body(aim.name).h : hv(aim);
+function pointFrame(now, dt) {
+  if (Date.now() - time > 1000) { time = new Date(); sky.setTime(time); }
+  const a = sensor.frame(dt, screen.orientation?.angle ?? window.orientation ?? 0); if (a) { sky.att = a; sky.view.az = PT.azimuth(a.F); sky.view.alt = PT.height(a.F); sky.dirty = true; }
+  sky.draw(now); if (now - told < 250) return; told = now; const h = aimH(), p = T.altaz(h), dz = PT.wrap(p.az - sky.view.az), dh = p.alt - sky.view.alt, off = T.sep(h, sky.F); chips();
+  $('sub').textContent = `${p.alt > 0 ? `${Math.round(p.alt)}° hoog in het ${T.dirName(p.az)}` : 'Onder de horizon'} · nu ${T.hm(time, place.tz)}, ${place.name}`;
+  let t; if (off < 5) t = p.alt > 0 ? `Raak: je wijst naar ${name(aim)}.` : `${name(aim)} staat daar, onder de grond.`;
+  else { const side = Math.abs(sky.view.alt) < 75 && deg(dz) > 3 ? `Draai ${deg(dz)}° naar ${dz > 0 ? 'rechts' : 'links'}` : '', tilt = deg(dh) > 3 ? `${side ? ' en richt' : 'Richt'} ${deg(dh)}° ${dh > 0 ? 'omhoog' : 'omlaag'}` : ''; t = side + tilt + '.'; if (t === '.') t = 'Bijna goed.'; }
+  if (p.alt <= 0) { const k = 'rise' + aim.name + day; if (follow.k !== k) { follow.k = k; follow.e = T.events(N, aim.kind === 'body' ? d => T.bodyVec(aim.name, d, N.obs) : aim.v); } const r = follow.e.rise; if (r && r > time) t += ` Komt op om ${T.hm(r, place.tz)}.`; }
+  if ($('how').textContent !== t) $('how').textContent = t;
+}
+function endPoint() { sensor.stop(); sky.pointing = false; sky.att = null; sky.view.alt = Math.max(5, Math.min(86, sky.view.alt)); sky.view.fov = 84; sky.resize(); lock?.release?.().catch(() => {}); lock = null; seen = ''; setTime(new Date()); home(false); }
+$('aim').onclick = $('aim2').onclick = () => begin(); $('unpoint').onclick = endPoint;
+$('align').onclick = () => { const p = T.altaz(aimH()), ok = p.alt > 0 && sensor.align(p.az); $('text').textContent = ok ? `Gelijkgezet op ${name(aim)}. Alles staat nu op zijn plek.` : p.alt > 0 ? 'Je wijst te steil omhoog om dit te kunnen meten. Kies iets dat lager staat.' : `${name(aim)} staat onder de horizon. Kies eerst iets dat je nu echt ziet.`; layout(); };
+document.addEventListener('visibilitychange', async () => { if (!document.hidden && sky.pointing) try { lock = await navigator.wakeLock.request('screen'); } catch { /* fine */ } });
 
 const boot = d => {
   sky.resize(); const back = d && okPlace(d.place) && d.day; if (back) place = d.place; setNight(back ? d.day : T.tonight(new Date(), place), back ? d.time : 0); home(false);
