@@ -15,23 +15,23 @@ for (let i = 0; i < COUNT; i++) {
 }
 const starVec = i => [SV[i * 3], SV[i * 3 + 1], SV[i * 3 + 2]];
 const GREEK = { α: 'Alpha', β: 'Beta', γ: 'Gamma', δ: 'Delta', ε: 'Epsilon', ζ: 'Zeta', η: 'Eta', θ: 'Theta', ι: 'Iota', κ: 'Kappa', λ: 'Lambda', μ: 'Mu', ν: 'Nu', ξ: 'Xi', ο: 'Omicron', π: 'Pi', ρ: 'Rho', σ: 'Sigma', τ: 'Tau', υ: 'Upsilon', φ: 'Phi', χ: 'Chi', ψ: 'Psi', ω: 'Omega' };
-const NAMED = D.named.map(([i, name, b, c]) => ({ kind: 'star', i, key: 's' + i, proper: !!name, name: name || `${GREEK[b[0]] || b}${b.slice(1)} in ${(D.cons[c] || [c])[0]}`, con: (D.cons[c] || [c])[0], mag: MAG[i], v: starVec(i) }));
+const NAMED = D.named.map(([i, name, b, c]) => ({ kind: 'star', i, key: 's' + i, proper: !!name, name: { Polaris: 'Poolster', Vega: 'Wega', Betelgeuse: 'Betelgeuze' }[name] || name || `${GREEK[b[0]] || b}${b.slice(1)} (${T.CON[c] || c})`, en: name, con: T.CON[c] || c, mag: MAG[i], v: starVec(i) }));
 const LINES = Object.entries(D.lines).map(([c, ls]) => ({ c, ls: ls.map(l => l.map(p => vec(p[0], p[1]))) }));
 const CONS = Object.entries(D.cons).map(([c, [name, en, rank, ra, de]]) => {
   // Name goes in the middle of the drawn figure.
   const m = [0, 0, 0]; let n = 0; for (const l of (D.lines[c] || [])) for (const p of l) { const q = vec(p[0], p[1]); m[0] += q[0]; m[1] += q[1]; m[2] += q[2]; n++; }
   const L = Math.hypot(...m), v = n && L ? m.map(x => x / L) : vec(ra, de);
-  return { kind: 'con', key: 'c' + c, c, name, en, rank, v };
+  return { kind: 'con', key: 'c' + c, c, name: T.CON[c] || name, latin: name, en: `${name} ${en}`, rank, v };
 });
-const DSO = [['Andromeda Galaxy', 'M31', 10.68, 41.27, 3.4, 1.5, .5, 'A spiral galaxy 2.5 million light-years away.'], ['Orion Nebula', 'M42', 83.82, -5.39, 4, .55, .5, 'A cloud where stars are being born, 1,300 light-years away.'],
-  ['Beehive Cluster', 'M44', 130.05, 19.62, 3.7, .7, .7, 'About a thousand stars, 600 light-years away. A lovely sight in binoculars.'], ['Double Cluster', 'NGC 869 and 884', 34.97, 57.14, 4.3, .5, .3, 'Two young star clusters side by side, 7,500 light-years away.'],
-  ['Hercules Cluster', 'M13', 250.42, 36.46, 5.8, .25, .25, 'A ball of several hundred thousand old stars.'], ['Omega Centauri', 'NGC 5139', 201.7, -47.48, 3.9, .4, .4, 'The largest globular cluster of our galaxy.'],
-  ['Lagoon Nebula', 'M8', 270.9, -24.38, 6, .7, .4, 'A star-forming cloud in Sagittarius.'], ['Ptolemy’s Cluster', 'M7', 268.46, -34.79, 3.3, .6, .6, 'An open cluster near the Scorpion’s tail, known since antiquity.'],
-  ['Carina Nebula', 'NGC 3372', 161.27, -59.87, 3, 1, .8, 'A huge star-forming cloud around the unstable star Eta Carinae.'], ['Large Magellanic Cloud', 'LMC', 80.9, -69.75, .9, 5, 4.4, 'A satellite galaxy of ours, 160,000 light-years away.'],
-  ['Small Magellanic Cloud', 'SMC', 13.2, -72.8, 2.7, 2.8, 1.8, 'A satellite galaxy of ours, 200,000 light-years away.'], ['Pleiades', 'M45', 56.75, 24.12, 1.6, 1, 1, 'A star cluster born about 100 million years ago, 440 light-years away.'],
+const DSO = [['Andromedastelsel', 'M31', 10.68, 41.27, 3.4, 1.5, .5, 'Een spiraalstelsel op 2,5 miljoen lichtjaar.'], ['Orionnevel', 'M42', 83.82, -5.39, 4, .55, .5, 'Een wolk waarin sterren ontstaan, op 1300 lichtjaar.'],
+  ['Kribbe', 'M44', 130.05, 19.62, 3.7, .7, .7, 'Ongeveer duizend sterren op 600 lichtjaar. Prachtig in een verrekijker.'], ['Dubbele sterrenhoop', 'NGC 869 en 884', 34.97, 57.14, 4.3, .5, .3, 'Twee jonge sterrenhopen naast elkaar, op 7500 lichtjaar.'],
+  ['Bolhoop in Hercules', 'M13', 250.42, 36.46, 5.8, .25, .25, 'Een bol van honderdduizenden oude sterren.'], ['Omega Centauri', 'NGC 5139', 201.7, -47.48, 3.9, .4, .4, 'De grootste bolhoop van ons sterrenstelsel.'],
+  ['Lagunenevel', 'M8', 270.9, -24.38, 6, .7, .4, 'Een wolk in de Boogschutter waarin sterren ontstaan.'], ['Sterrenhoop van Ptolemaeus', 'M7', 268.46, -34.79, 3.3, .6, .6, 'Een open sterrenhoop bij de staart van de Schorpioen, al bekend in de oudheid.'],
+  ['Carinanevel', 'NGC 3372', 161.27, -59.87, 3, 1, .8, 'Een enorme wolk waarin sterren ontstaan, rond de onrustige ster Eta Carinae.'], ['Grote Magelhaense Wolk', 'LMC', 80.9, -69.75, .9, 5, 4.4, 'Een begeleider van ons sterrenstelsel, op 160.000 lichtjaar.'],
+  ['Kleine Magelhaense Wolk', 'SMC', 13.2, -72.8, 2.7, 2.8, 1.8, 'Een begeleider van ons sterrenstelsel, op 200.000 lichtjaar.'], ['Pleiaden', 'M45', 56.75, 24.12, 1.6, 1, 1, 'Het Zevengesternte: een sterrenhoop van zo’n 100 miljoen jaar oud, op 440 lichtjaar.'],
 ].map(([name, cat, ra, de, mag, w, , note]) => ({ kind: 'dso', key: 'd' + cat, name, cat, mag, w, note, v: vec(ra, de) }));
 const PCOL = { Mercury: '#e0d2c0', Venus: '#fff6dc', Mars: '#ff9b6a', Jupiter: '#ffeccb', Saturn: '#f5dfae', Uranus: '#b6ecea', Moon: '#f4f1e4', Sun: '#fff3cf' };
-const PSIZE = { Mercury: 'The smallest planet, closest to the Sun.', Venus: 'Nearly Earth’s twin in size, but hot enough to melt lead.', Mars: 'Half the width of Earth, cold and dusty.', Jupiter: 'Eleven times as wide as Earth.', Saturn: 'Its rings are mostly water ice.', Uranus: 'Just at the limit of the naked eye. Binoculars help.', Moon: 'About 384,000 km away on average.', Sun: 'Never look at it without a proper solar filter.' };
+const PSIZE = { Mercury: 'De kleinste planeet, het dichtst bij de zon.', Venus: 'Bijna even groot als de aarde, maar heet genoeg om lood te smelten.', Mars: 'Half zo breed als de aarde, koud en stoffig.', Jupiter: 'Elf keer zo breed als de aarde.', Saturn: 'De ringen bestaan vooral uit waterijs.', Uranus: 'Net op de grens van wat je met het blote oog kunt zien. Een verrekijker helpt.', Moon: 'Gemiddeld zo’n 384.000 km bij ons vandaan.', Sun: 'Kijk er nooit naar zonder een goed zonnefilter.' };
 
 // ---- skyline: tree line and far hills as height tables around the horizon ----
 const HN = 4096, NEAR = new Float32Array(HN), FAR = new Float32Array(HN);
@@ -123,7 +123,7 @@ class Sky {
     this.time = date; const t = A.MakeTime(date), m = this.m = T.matrix(date, this.obs);
     for (let i = 0; i < COUNT; i++) { const a = SV[i * 3], b = SV[i * 3 + 1], c = SV[i * 3 + 2]; HV[i * 3] = m[0][0] * a + m[1][0] * b + m[2][0] * c; HV[i * 3 + 1] = m[0][1] * a + m[1][1] * b + m[2][1] * c; HV[i * 3 + 2] = m[0][2] * a + m[1][2] * b + m[2][2] * c; }
     if (!this.bodies || Math.abs(+date - this.bodyT) > 2 * 36e5) { this.bodyT = +date; this.info = {}; for (const n of ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Moon']) this.info[n] = A.Illumination(n, t); }
-    this.bodies = ['Sun', ...T.PLANETS, 'Uranus', 'Moon'].map(name => { const v = T.bodyVec(name, date, this.obs); return { kind: 'body', key: 'b' + name, name, v, h: rot(m, v), mag: name === 'Sun' ? -26.7 : this.info[name].mag }; });
+    this.bodies = ['Sun', ...T.PLANETS, 'Uranus', 'Moon'].map(name => { const v = T.bodyVec(name, date, this.obs); return { kind: 'body', key: 'b' + name, name, label: T.NL[name], en: name, v, h: rot(m, v), mag: name === 'Sun' ? -26.7 : this.info[name].mag }; });
     this.sun = this.bodies[0]; this.moon = this.bodies[7]; this.sunAlt = altaz(this.sun.h).alt; this.moonAlt = altaz(this.moon.h).alt;
     const G = A.Rotation_EQJ_GAL().rot, ax = [0, 1, 2].map(k => rot(m, [G[0][k], G[1][k], G[2][k]])); this.gal = ax;
     this.dirty = true;
@@ -224,8 +224,8 @@ class Sky {
 
     this.drawTarget(c, now, label, deco);
     if (o.names) {
-      if (!this.hidden(this.moon.h)) { const p = this.proj(this.moon.h); if (this.on(p)) label('Moon', p[0], p[1] + this.moonR + 13, '600 15px ' + body, INK, 1, 'center'); }
-      for (const b of this.bodies) if (b.p && b.mag <= lim && !this.hidden(b.h) && b.name !== 'Moon' && b.name !== 'Sun') { const p = this.proj(b.h); if (this.on(p)) label(b.name, p[0] + (this.target && (this.target.body || this.target.name) === b.name ? 28 : 13), p[1] - 1, '600 15px ' + body, PCOL[b.name], 1); }
+      if (!this.hidden(this.moon.h)) { const p = this.proj(this.moon.h); if (this.on(p)) label('Maan', p[0], p[1] + this.moonR + 13, '600 15px ' + body, INK, 1, 'center'); }
+      for (const b of this.bodies) if (b.p && b.mag <= lim && !this.hidden(b.h) && b.name !== 'Moon' && b.name !== 'Sun') { const p = this.proj(b.h); if (this.on(p)) label(b.label, p[0] + (this.target && (this.target.body || this.target.name) === b.name ? 28 : 13), p[1] - 1, '600 15px ' + body, PCOL[b.name], 1); }
       for (const d of DSO) if (d.p && (this.view.fov < 52 || d.w > 2)) label(d.name, d.p[0] + 11, d.p[1] + 13, '500 13px ' + body, '#b8d8e6', .85);
       for (const s of NAMED) if (s.p && s.mag < 2.8) boxes.push([s.p[0] - 7, s.p[1] - 7, s.p[0] + 7, s.p[1] + 7]); // keep names off bright stars
       if (fade > .3 && o.lines) for (const q of CONS) { const f = this.focus.has(q.c); q.p = null; if (!f && (this.view.fov > 125 && q.rank > 1 || q.rank > 2 && this.view.fov > 60)) continue; const h = rot(m, q.v); if (this.hidden(h)) continue; const p = this.proj(h); if (!this.on(p, -20)) continue; for (const dy of [0, 22, -22, 40, -40]) if (label(q.name, p[0], p[1] + dy, `400 ${f ? 19 : 16}px ${deco}`, f ? ACC : '#a9d3cd', f ? 1 : this.focus.size ? .5 : .75, 'center')) { q.p = [p[0], p[1] + dy]; H.push({ o: q, p: q.p, r: 14, weak: 1 }); break; } }
@@ -233,7 +233,7 @@ class Sky {
       for (const s of NAMED) if (s.p && s.proper && s.mag < ml) label(s.name, s.p[0] + 11 + Math.max(0, 2 - s.mag), s.p[1] + 1, '500 13px ' + body, INK, .82);
     }
     if (o.land && this.sunAlt < -4) for (const [az, al] of LAMPS) { const p = this.proj([Math.cos(al * RAD) * Math.cos(az * RAD), -Math.cos(al * RAD) * Math.sin(az * RAD), Math.sin(al * RAD)]); if (!this.on(p)) continue; const s = this.S * RAD; c.globalAlpha = .9; c.fillStyle = '#ffd79a'; c.fillRect(p[0], p[1], Math.max(1.5, s * .13), Math.max(2, s * .18)); c.globalAlpha = .3; c.drawImage(this.glow('#ffb36b', 0), p[0] - s * .9, p[1] - s * .9, s * 1.8, s * 1.8); c.globalAlpha = 1; }
-    ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'].forEach((t, i) => { const az = i * 45 * RAD, al = -2.6 * RAD, p = this.proj([Math.cos(al) * Math.cos(az), -Math.cos(al) * Math.sin(az), Math.sin(al)]); if (this.on(p, -8)) label(t, p[0], p[1], `600 ${i % 2 ? 15 : 21}px ${deco}`, i % 2 ? '#9cc4bf' : INK, 1, 'center', true); });
+    ['Noord', 'NO', 'Oost', 'ZO', 'Zuid', 'ZW', 'West', 'NW'].forEach((t, i) => { const az = i * 45 * RAD, al = -2.6 * RAD, p = this.proj([Math.cos(al) * Math.cos(az), -Math.cos(al) * Math.sin(az), Math.sin(al)]); if (this.on(p, -8)) label(t, p[0], p[1], `600 ${i % 2 ? 15 : 21}px ${deco}`, i % 2 ? '#9cc4bf' : INK, 1, 'center', true); });
   }
   angle(a, b) { const k = dot(a, b), d = b.map((x, i) => x - k * a[i]), L = Math.hypot(...d) || 1, q = a.map((x, i) => x + d[i] / L * .01), p = this.proj(a), r = this.proj(q); return p && r ? Math.atan2(r[1] - p[1], r[0] - p[0]) : 0; }
   drawTarget(c, now, label, deco) {
@@ -251,7 +251,7 @@ class Sky {
   }
   pick(x, y) { let best = null, bd = 1e9; for (const h of this.hits) { const d = Math.hypot(h.p[0] - x, h.p[1] - y); if (d > h.r + 6) continue; const s = d + (h.weak ? 14 : 0) + (h.o.mag || 0) * 2.2; if (s < bd) { bd = s; best = h.o; } } return best; }
 }
-const DSH = { M31: .5, M42: .5, M8: .4, LMC: 4.4, SMC: 1.8, 'NGC 869 and 884': .3 };
+const DSH = { M31: .5, M42: .5, M8: .4, LMC: 4.4, SMC: 1.8, 'NGC 869 en 884': .3 };
 
 // ---- Moon and eyepiece pictures ----
 const MARIA = [[-.3, .42, .3, .27], [.24, .42, .18, .16], [.4, .13, .22, .17], [.73, .27, .09, .11], [.63, -.1, .12, .18], [.46, -.27, .1, .1], [-.2, -.33, .22, .16], [-.52, -.4, .12, .12], [-.62, .08, .24, .36], [-.05, .77, .34, .05], [.05, .1, .12, .08]];
@@ -284,9 +284,9 @@ function eyepiece(cv, stop, date, obs) {
     case 'mars': phase('Mars', r * .32, '#ffb27e', '#c65f3c'); soft(-r * .04, r * .03, r * .17, r * .08, .5, [[0, '#7d392acc'], [1, '#7d392a00']]); dotAt(r * .02, -r * .28, r * .05, '#fff4ea', .9); break;
     case 'jupiter': {
       back(8); const v = A.GeoVector('Jupiter', t, true), L = v.Length(), J = [v.x / L, v.y / L, v.z / L], M = A.JupiterMoons(t.AddDays(-L / 173.14)), k = r * .92 / 27, list = [];
-      for (const n of ['io', 'europa', 'ganymede', 'callisto']) { const m = M[n], o = offset(J, [m.x, m.y, m.z]).map(x => x * RAD * A.KM_PER_AU / 71492), depth = dot([m.x, m.y, m.z], J), hid = depth > 0 && Math.hypot(...o) < 1; list.push([o[0], n[0].toUpperCase() + n.slice(1), hid]); if (!hid) dotAt(-o[0] * k, -o[1] * k, n === 'ganymede' ? 1.9 : 1.5, '#fff8e8'); }
+      for (const n of ['io', 'europa', 'ganymede', 'callisto']) { const m = M[n], o = offset(J, [m.x, m.y, m.z]).map(x => x * RAD * A.KM_PER_AU / 71492), depth = dot([m.x, m.y, m.z], J), hid = depth > 0 && Math.hypot(...o) < 1; list.push([o[0], n === 'ganymede' ? 'Ganymedes' : n[0].toUpperCase() + n.slice(1), hid]); if (!hid) dotAt(-o[0] * k, -o[1] * k, n === 'ganymede' ? 1.9 : 1.5, '#fff8e8'); }
       const p = offset(J, vec(268.06, 64.5)), q = 7; c.save(); c.rotate(Math.atan2(-p[1], -p[0]) + Math.PI / 2); c.beginPath(); c.ellipse(0, 0, q, q * .94, 0, 0, TAU); c.clip(); c.fillStyle = '#f2ddba'; c.fillRect(-q, -q, q * 2, q * 2); c.fillStyle = '#b97f57'; c.fillRect(-q, -q * .35, q * 2, q * .22); c.fillRect(-q, q * .16, q * 2, q * .24); c.restore();
-      const sg = obs.latitude < 0 ? -1 : 1, row = [...list.filter(x => !x[2]), [0, 'Jupiter']].sort((a, b) => (b[0] - a[0]) * sg).map(x => x[1]); note = 'Left to right: ' + row.join(', '); break; }
+      const sg = obs.latitude < 0 ? -1 : 1, row = [...list.filter(x => !x[2]), [0, 'Jupiter']].sort((a, b) => (b[0] - a[0]) * sg).map(x => x[1]); note = 'Van links naar rechts: ' + row.join(', '); break; }
     case 'saturn': {
       back(8); const tilt = A.Illumination('Saturn', t).ring_tilt, v = T.bodyVec('Saturn', date, obs), p = offset(v, vec(40.59, 83.54)), q = r * .27, k = Math.abs(Math.sin(tilt * RAD)); c.rotate(Math.atan2(-p[1], -p[0]) + Math.PI / 2);
       const ring = (a, b) => { for (const [x, y, col] of [[2.27, 2.03, '#c9b489'], [1.95, 1.53, '#efdcae'], [1.5, 1.26, '#8d7f62']]) { c.beginPath(); c.ellipse(0, 0, q * x, Math.max(.8, q * x * k), 0, a, b, false); c.ellipse(0, 0, q * y, q * y * k, 0, b, a, true); c.closePath(); c.fillStyle = col; c.fill(); } };

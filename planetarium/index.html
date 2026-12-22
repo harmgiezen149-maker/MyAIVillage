@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="nl">
 <head>
 <meta charset="utf-8">
-<title>Tonight’s planetarium</title>
-<meta name="claude:search" content="An interactive planetarium: a full-screen dome with 5,000 real stars, the Moon, planets, constellations and Milky Way for any place and night. A person takes a guided tour of tonight’s sky with eyepiece views and narration, drags and zooms the sky, scrubs through the night and taps objects for facts. Deep petrol night sky with coral accents. Also known as a star map, sky chart or stargazing guide, like Stellarium.">
+<title>Planetarium van vannacht</title>
+<meta name="claude:search" content="Een interactief planetarium in het Nederlands: een schermvullende sterrenhemel met 5000 echte sterren, de maan, planeten, sterrenbeelden en de Melkweg, voor elke plek en nacht. Je volgt een rondleiding langs de hemel van vannacht met telescoopbeelden en een voorleesstem, sleept en zoomt, schuift door de nacht en tikt op objecten voor feiten. Diep petrolblauw met koraal. Ook wel sterrenkaart, planetarium of star map, zoals Stellarium.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Josefin+Sans:wght@400;600&display=swap">
@@ -53,7 +53,7 @@ button:hover{background:var(--fill)}button svg{display:block;width:22px;height:2
 #scrub:focus-visible{outline:none}#scrub:focus-visible::-webkit-slider-thumb{border-color:var(--acc)}#scrub:focus-visible::-moz-range-thumb{border-color:var(--acc)}
 #scrub::-webkit-slider-runnable-track{background:none}#scrub::-moz-range-track{background:none}
 
-.pop{position:fixed;top:calc(var(--t) + 60px);right:var(--r);width:min(340px,calc(100vw - 32px));max-height:calc(100% - 180px);overflow:auto;background:#06191ff7;border-radius:20px;padding:18px;display:grid;gap:14px;box-shadow:0 12px 40px #0008}
+.pop{position:fixed;top:calc(var(--t) + 60px);right:var(--r);width:min(340px,calc(100vw - 32px));max-height:calc(100% - 180px);overflow:auto;background:#06191f;border-radius:20px;padding:18px;display:grid;gap:14px;box-shadow:0 12px 40px #0008}
 .pop label{display:grid;gap:5px;font-size:15px}.pop select,.pop input:not([type=checkbox]){width:100%;height:44px;border-radius:12px;border:1px solid #ffffff3d;background:#0c2a33;padding:0 12px;font-size:16px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pop .sw{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:16px;cursor:pointer}.sw input{appearance:none;width:46px;height:28px;border-radius:14px;background:#ffffff33;margin:0;position:relative;cursor:pointer;flex:none}.sw input::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:var(--ink)}.sw input:checked{background:var(--acc)}.sw input:checked::after{left:21px;background:#2a0a04}
@@ -74,11 +74,11 @@ fieldset{border:0;margin:0;padding:0;display:grid;gap:6px}legend{padding:0;margi
 </head>
 <body>
 <canvas id="back" aria-hidden="true"></canvas>
-<canvas id="front" tabindex="0" role="img" aria-label="The sky. Drag or use the arrow keys to look around, plus and minus to zoom, tap an object for details."></canvas>
+<canvas id="front" tabindex="0" role="img" aria-label="De sterrenhemel. Sleep of gebruik de pijltjestoetsen om rond te kijken, plus en min om te zoomen, en tik op een object voor meer."></canvas>
 
-<section id="card" aria-label="Guide">
+<section id="card" aria-label="Gids">
   <div id="body">
-    <div class="head"><div><h1 id="title">Tonight’s sky</h1><p id="sub" class="soft">Setting up the stars…</p></div><figure id="eye" hidden><canvas></canvas><figcaption id="eyenote"></figcaption></figure></div>
+    <div class="head"><div><h1 id="title">De hemel van vannacht</h1><p id="sub" class="soft">De sterren worden klaargezet…</p></div><figure id="eye" hidden><canvas></canvas><figcaption id="eyenote"></figcaption></figure></div>
     <p id="text" aria-live="polite"></p>
     <p id="how" class="how"></p>
     <dl id="facts" hidden></dl>
@@ -86,50 +86,50 @@ fieldset{border:0;margin:0;padding:0;display:grid;gap:6px}legend{padding:0;margi
   </div>
   <div id="prog"></div>
   <div id="nav">
-    <button id="begin" class="main">Start the tour</button>
-    <button id="prev" class="icon" aria-label="Previous stop"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button id="begin" class="main">Start de rondleiding</button>
+    <button id="prev" class="icon" aria-label="Vorige stop"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <span id="count"></span>
-    <button id="auto" class="icon" aria-label="Play the tour by itself" aria-pressed="false" title="Play the tour by itself"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button>
-    <button id="voice" class="icon" aria-label="Read aloud" aria-pressed="false" title="Read aloud"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></svg></button>
-    <button id="list" class="icon" aria-label="All stops" title="All stops"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
-    <button id="next" class="main">Next</button>
-    <button id="back2" class="main">Back to the tour</button>
+    <button id="auto" class="icon" aria-label="Rondleiding vanzelf afspelen" aria-pressed="false" title="Rondleiding vanzelf afspelen"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button>
+    <button id="voice" class="icon" aria-label="Voorlezen" aria-pressed="false" title="Voorlezen"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></svg></button>
+    <button id="list" class="icon" aria-label="Alle stops" title="Alle stops"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+    <button id="next" class="main">Verder</button>
+    <button id="back2" class="main">Terug naar de rondleiding</button>
   </div>
 </section>
 
 <div id="top">
   <button id="place" aria-expanded="false" aria-controls="p-place">…</button>
-  <button id="find" class="icon" aria-label="Search the sky" aria-expanded="false" aria-controls="p-find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg></button>
-  <button id="set" class="icon" aria-label="Display settings" aria-expanded="false" aria-controls="p-set"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+  <button id="find" class="icon" aria-label="Zoeken aan de hemel" aria-expanded="false" aria-controls="p-find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg></button>
+  <button id="set" class="icon" aria-label="Weergave instellen" aria-expanded="false" aria-controls="p-set"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
 </div>
 
 <div id="p-place" class="pop" hidden>
-  <label>City<select id="city"></select></label>
-  <div class="two"><label>Latitude<input id="lat" inputmode="text" autocomplete="off"></label><label>Longitude<input id="lon" inputmode="text" autocomplete="off"></label></div>
-  <label>Night of<input id="date" type="date" min="1900-01-01" max="2100-12-30"></label>
+  <label>Stad<select id="city"></select></label>
+  <div class="two"><label>Breedtegraad<input id="lat" inputmode="text" autocomplete="off"></label><label>Lengtegraad<input id="lon" inputmode="text" autocomplete="off"></label></div>
+  <label>Nacht van<input id="date" type="date" min="1900-01-01" max="2100-12-30"></label>
   <p id="tznote" class="soft" style="font-size:14px"></p>
-  <button id="today" class="main">Tonight</button>
+  <button id="today" class="main">Vannacht</button>
 </div>
 <div id="p-find" class="pop" hidden>
-  <label>Star, planet or constellation<input id="q" type="search" autocomplete="off" placeholder="Try Vega or Jupiter"></label>
+  <label>Ster, planeet of sterrenbeeld<input id="q" type="search" autocomplete="off" placeholder="Bijvoorbeeld Wega of Jupiter"></label>
   <div id="found"></div>
 </div>
 <div id="p-set" class="pop" hidden>
-  <fieldset><legend>Your sky</legend><div class="seg" id="dark"><button data-v="4">City</button><button data-v="5.6">Village</button><button data-v="6.6">Remote</button></div></fieldset>
+  <fieldset><legend>Jouw hemel</legend><div class="seg" id="dark"><button data-v="4">Stad</button><button data-v="5.6">Dorp</button><button data-v="6.6">Afgelegen</button></div></fieldset>
   <div>
-  <label class="sw">Constellation lines<input type="checkbox" id="o-lines"></label>
-  <label class="sw">Names<input type="checkbox" id="o-names"></label>
-  <label class="sw">Height and direction grid<input type="checkbox" id="o-grid"></label>
-  <label class="sw">Trees and houses<input type="checkbox" id="o-land"></label>
-  <label class="sw">Red light, to keep your night vision<input type="checkbox" id="o-red"></label>
+  <label class="sw">Lijnen van sterrenbeelden<input type="checkbox" id="o-lines"></label>
+  <label class="sw">Namen<input type="checkbox" id="o-names"></label>
+  <label class="sw">Raster met hoogte en richting<input type="checkbox" id="o-grid"></label>
+  <label class="sw">Bomen en huizen<input type="checkbox" id="o-land"></label>
+  <label class="sw">Rood licht, zodat je ogen aan het donker gewend blijven<input type="checkbox" id="o-red"></label>
   </div>
-  <p class="soft" style="font-size:14px">Positions: Astronomy Engine. Stars and figures: d3-celestial. The Moon is drawn larger than life; the Milky Way’s clouds are painted by hand along its true path.</p>
+  <p class="soft" style="font-size:14px">Posities: Astronomy Engine. Sterren en figuren: d3-celestial. De maan is groter getekend dan in het echt. De wolken van de Melkweg zijn een illustratie, maar liggen op de juiste plek.</p>
 </div>
 
 <div id="time">
-  <button id="run" class="icon" aria-label="Run time forward" aria-pressed="false" title="Run time forward"><svg viewBox="0 0 24 24"><path d="M5 6l7 6-7 6zM13 6l7 6-7 6z"/></svg></button>
+  <button id="run" class="icon" aria-label="Tijd laten lopen" aria-pressed="false" title="Tijd laten lopen"><svg viewBox="0 0 24 24"><path d="M5 6l7 6-7 6zM13 6l7 6-7 6z"/></svg></button>
   <div id="clock"><b></b><span></span></div>
-  <div id="track"><div id="bar"></div><div id="dots"></div><div id="ticks"></div><input id="scrub" type="range" min="0" max="1000" step="1" aria-label="Time of night"></div>
+  <div id="track"><div id="bar"></div><div id="dots"></div><div id="ticks"></div><input id="scrub" type="range" min="0" max="1000" step="1" aria-label="Tijdstip van de nacht"></div>
 </div>
 <div id="red" hidden></div>
 

@@ -6,7 +6,7 @@ const near = (d, iso, min) => assert.ok(Math.abs(d - new Date(iso)) < min * 6e4,
 test('22 December 2026 over Amsterdam', () => {
   const n = T.buildNight(AMS, '2026-12-22'), tour = T.buildTour(n);
   near(n.sunset, '2026-12-22T15:29:00Z', 3); near(n.sunrise, '2026-12-23T07:48:00Z', 3);
-  near(n.moon.next.date, '2026-12-24T01:28:00Z', 3); assert.equal(n.moon.next.name, 'Full Moon');
+  near(n.moon.next.date, '2026-12-24T01:28:00Z', 3); assert.equal(n.moon.next.name, 'Volle maan');
   for (const id of ['Moon', 'Saturn', 'Jupiter', 'Mars', 'Venus', 'shower', 'orion']) assert.ok(tour.some(s => s.id === id), id);
 });
 test('tonight is the coming night by day and the current night before dawn', () => {
